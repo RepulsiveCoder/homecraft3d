@@ -284,6 +284,25 @@ button:active {
     }
 }
 
+@media (max-width: 500px) {
+    #ui-container {
+        width: calc(100vw - 20px);
+        top: auto;
+        bottom: 10px;
+        right: 10px;
+        left: 10px;
+        max-height: 30vh;
+    }
+
+    .furniture-buttons {
+        grid-template-columns: 1fr;
+    }
+
+    .transform-controls {
+        grid-template-columns: 1fr;
+    }
+}
+
 /* Animation for UI appearance */
 @keyframes slideInRight {
     from {
