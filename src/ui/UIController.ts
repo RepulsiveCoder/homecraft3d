@@ -29,6 +29,7 @@ export interface RoomConfiguration {
         position: { x: number; y: number; z: number };
         rotation: { x: number; y: number; z: number };
         scaling: { x: number; y: number; z: number };
+        dimensions: { width: number; depth: number; height: number };
     }>;
 }
 
@@ -72,7 +73,18 @@ export class UIController {
         uiContainer.id = 'ui-container';
         uiContainer.innerHTML = `
             <div class="control-panel">
-                <h2>RoomCraft 3D</h2>
+                <h2>HomeCraft 3D</h2>
+                <div class="section">
+                    <h3>Home <span id="room-count" style="float: right;">Total Rooms: 1</span></h3>
+                    <div class="room-info">
+                        <div id="current-room-info">Current: Main Room</div>
+                    </div>
+                    <div class="multi-room-controls">
+                        <div class="room-list" id="room-list">
+                            <!-- Room list will be populated here -->
+                        </div>
+                    </div>
+                </div>
                 <div class="section">
                     <h3>Current Room Details</h3>
                     <div class="input-group">
@@ -199,22 +211,10 @@ export class UIController {
                 </div>
 
                 <div class="section">
-                    <h3>Multi-Room <span id="room-count" style="float: right;">Total Rooms: 1</span></h3>
-                    <div class="room-info">
-                        <div id="current-room-info">Current: Main Room</div>
-                    </div>
-                    <div class="multi-room-controls">
-                        <div class="room-list" id="room-list">
-                            <!-- Room list will be populated here -->
-                        </div>
-                    </div>
-                </div>
-
-                <div class="section">
-                    <h3>Room Configuration</h3>
+                    <h3>Save Home</h3>
                     <div class="room-config-controls">
-                        <button id="save-config">💾 Save Room</button>
-                        <button id="load-config">📁 Load Room</button>
+                        <button id="save-config">💾 Save Home</button>
+                        <button id="load-config">📁 Load Home</button>
                         <button id="reset-config">↺ Reset</button>
                         <input type="file" id="file-input" accept=".json" style="display: none;">
                     </div>
@@ -555,6 +555,11 @@ export class UIController {
                             y: item.mesh.rotation.y,
                             z: item.mesh.rotation.z
                         },
+                        dimensions: {
+                            width: item.bounds.width,
+                            depth: item.bounds.depth,
+                            height: item.bounds.height
+                        },
                         scaling: {
                             x: item.mesh.scaling.x,
                             y: item.mesh.scaling.y,
@@ -568,7 +573,7 @@ export class UIController {
                 title: 'Save Room Configuration',
                 text: 'Enter a name for your room configuration file:',
                 input: 'text',
-                inputValue: 'roomcraft-config',
+                inputValue: 'homecraft-config',
                 showCancelButton: true,
                 confirmButtonText: 'Save',
                 cancelButtonText: 'Cancel',
@@ -793,6 +798,17 @@ export class UIController {
                     new Vector3(itemConfig.position.x - (roomInstance?.position?.x ?? 0), itemConfig.position.y - (roomInstance?.position?.y ?? 0), itemConfig.position.z - (roomInstance?.position?.z ?? 0)),
                     roomInstance
                 );
+
+
+                if (furnitureItem) {
+                    if (itemConfig.rotation.y) {
+                        furnitureItem.mesh.rotation.y += itemConfig.rotation.y;
+                        this.updateStatus(`Rotated ${furnitureItem.name}`, 'success');
+                    }
+                    this.furnitureManager.selectFurniture(furnitureItem.id);
+                    this.furnitureManager.updateDimensions({ width: itemConfig.dimensions.width, depth: itemConfig.dimensions.depth, height: itemConfig.dimensions.height });
+                    this.furnitureManager.deselectFurniture();
+                }
                 console.log('Adding furniture from config:', itemConfig, 'to room:', roomInstance, 'furniture item:', furnitureItem);
             });
 
@@ -1063,6 +1079,7 @@ export class UIController {
             const room = this.multiRoomManager.getActiveRoom();
             this.updateStatus(`Switched to ${room?.name || 'unknown room'}`, 'success');
             this.updateRoomInfo();
+            this.furnitureManager.deselectFurniture();
 
             // Update the UI sliders to match the new room's dimensions
             if (room) {

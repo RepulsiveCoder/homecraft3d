@@ -400,6 +400,7 @@ export class FurnitureManager {
             },
             color: currentMaterial ? (currentMaterial as StandardMaterial).diffuseColor : new Color3(0.6, 0.4, 0.2),
         };
+        console.log("Updating furniture dimensions with config:", config)
 
         // Create new mesh with updated dimensions
         const newMesh = this.createFallbackGeometry(config);
@@ -441,7 +442,7 @@ export class FurnitureManager {
         console.log(`Updated dimensions for ${item.name}:`, dimensions);
     }
 
-    private getFurnitureType(name: string): 'box' | 'cylinder' | 'sphere' | 'bed' | 'table' | 'chair' | 'sofa' | 'divan' | 'bookshelf' {
+    private getFurnitureType(name: string): 'box' | 'cylinder' | 'sphere' | 'bed' | 'table' | 'chair' | 'sofa' | 'divan' | 'bookshelf' | 'almirah' {
         const lowerName = name.toLowerCase();
 
         if (lowerName.includes('bed')) return 'bed';
@@ -450,6 +451,7 @@ export class FurnitureManager {
         if (lowerName.includes('sofa')) return 'sofa';
         if (lowerName.includes('divan')) return 'divan';
         if (lowerName.includes('bookshelf')) return 'bookshelf';
+        if (lowerName.includes('almirah')) return 'almirah';
 
         // Default fallback
         return 'box';

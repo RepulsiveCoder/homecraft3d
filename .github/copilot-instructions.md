@@ -17,14 +17,14 @@
 
 - [x] Ensure Documentation is Complete
 
-## Project: RoomCraft 3D
+## Project: HomeCraft 3D
 **Description**: A Babylon.js application for 3D room design with furniture placement and manipulation
 **Tech Stack**: TypeScript, Vite, Babylon.js
 **Features**: Room creation, furniture loading, drag controls, collision detection, save/load functionality
 
 ## Development Status: ✅ COMPLETE
 
-**RoomCraft 3D** has been successfully implemented with all requested features:
+**HomeCraft 3D** has been successfully implemented with all requested features:
 
 ### ✅ Implemented Features:
 1. **Room Creation** - Adjustable rectangular rooms with width, height, and depth controls
