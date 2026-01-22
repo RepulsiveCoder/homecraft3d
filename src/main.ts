@@ -8,7 +8,7 @@ import { MultiRoomManager } from './components/MultiRoomManager'
 import { DoorWindowManager } from './components/DoorWindowManager'
 import { Vector3 } from '@babylonjs/core'
 
-class RoomCraft3D {
+class HomeCraft3D {
     private babylonEngine!: BabylonEngine;
     private cameraController!: CameraController;
     private furnitureManager!: FurnitureManager;
@@ -149,7 +149,7 @@ class RoomCraft3D {
         // Focus camera on room center
         this.cameraController.focusOnTarget(Vector3.Zero(), 300);
 
-        console.log('RoomCraft 3D initialized successfully!');
+        console.log('HomeCraft 3D initialized successfully!');
     }
 
     private connectUIToSelection(): void {
@@ -172,4 +172,4 @@ class RoomCraft3D {
 }
 
 // Initialize the application
-new RoomCraft3D();
+new HomeCraft3D();
