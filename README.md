@@ -1,6 +1,12 @@
-# RoomCraft 3D
+# HomeCraft 3D
 
 A powerful web-based 3D room design application built with Babylon.js, TypeScript, and Vite. Create and customize virtual rooms with furniture placement, manipulation, and realistic 3D rendering.
+
+## 🖼 Screenshots
+
+| Window | Window |
+|:-----------:|:--------:|
+| ![Window](public/images/og-image.png) | ![Scanning](public/images/og-image-2.png) |
 
 ## Features
 
@@ -11,7 +17,6 @@ A powerful web-based 3D room design application built with Babylon.js, TypeScrip
 
 ### 🪑 Furniture Management
 - **Predefined Furniture**: Chair, Table, Bed, and Bookshelf models
-- **glTF Support**: Load custom 3D models (with fallback geometry)
 - **Easy Placement**: Click-to-add furniture with automatic positioning
 
 ### 🎮 Interactive Controls
@@ -55,7 +60,7 @@ A powerful web-based 3D room design application built with Babylon.js, TypeScrip
 1. **Clone the repository**
    ```bash
    git clone <repository-url>
-   cd roomcraft-3d
+   cd homecraft3d
    ```
 
 2. **Install dependencies**
