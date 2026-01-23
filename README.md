@@ -5,7 +5,7 @@ A powerful web-based 3D room design application built with Babylon.js, TypeScrip
 **Author:** Abdullah Ibne Alam<br />
 **Date:** January 23, 2026<br />
 **Built with:** TypeScript, Babylon.js<br />
-**Live:** 🔗 https://[abdullahibnealam.com/project/live/dormbook](https://homecraft3d.repulsivecoder.pro/)
+**Live:** 🔗 [https://homecraft3d.repulsivecoder.pro/](https://homecraft3d.repulsivecoder.pro/)
 
 ## 🖼 Screenshots
 
