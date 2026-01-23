@@ -3,7 +3,7 @@
 A powerful web-based 3D room design application built with Babylon.js, TypeScript, and Vite. Create and customize virtual rooms with furniture placement, manipulation, and realistic 3D rendering.
 
 **Author:** Abdullah Ibne Alam<br />
-**Date:** January 23, 2026<br />
+**Date:** January 22, 2026<br />
 **Built with:** TypeScript, Babylon.js<br />
 **Live:** 🔗 [https://homecraft3d.repulsivecoder.pro/](https://homecraft3d.repulsivecoder.pro/)
 
