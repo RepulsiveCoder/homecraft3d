@@ -7,6 +7,12 @@ A powerful web-based 3D room design application built with Babylon.js, TypeScrip
 **Built with:** TypeScript, Babylon.js<br />
 **Live:** 🔗 [https://homecraft3d.repulsivecoder.pro/](https://homecraft3d.repulsivecoder.pro/)
 
+
+## ⛬ History
+
+I started working on this project on October 28, 2025, but had to pause on October 31, 2025, due to unavoidable reasons. On January 22, 2026, I fixed some issues and released a version. If anyone is interested in contributing, please [Contact Me](https://abdullahibnealam.com/work-with-me?url=https://github.com/RepulsiveCoder/homecraft3d).
+
+
 ## 🖼 Screenshots
 
 | Preview | Preview 2 |
