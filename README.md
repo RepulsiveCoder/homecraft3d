@@ -2,11 +2,16 @@
 
 A powerful web-based 3D room design application built with Babylon.js, TypeScript, and Vite. Create and customize virtual rooms with furniture placement, manipulation, and realistic 3D rendering.
 
+**Author:** Abdullah Ibne Alam<br />
+**Date:** January 23, 2026<br />
+**Built with:** TypeScript, Babylon.js<br />
+**Live:** 🔗 https://[abdullahibnealam.com/project/live/dormbook](https://homecraft3d.repulsivecoder.pro/)
+
 ## 🖼 Screenshots
 
-| Window | Window |
+| Preview | Preview 2 |
 |:-----------:|:--------:|
-| ![Window](public/images/og-image.png) | ![Scanning](public/images/og-image-2.png) |
+| ![Preview](public/images/og-image.png) | ![Preview 2](public/images/og-image-2.png) |
 
 ## Features
 
