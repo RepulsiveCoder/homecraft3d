@@ -775,10 +775,6 @@ export class UIController {
                 );
             });
 
-            if (config.activeRoomId) {
-                this.multiRoomManager.setActiveRoom(config.activeRoomId);
-            }
-
             this.furnitureManager.getAllFurniture().forEach(item => {
                 if (item.systemDefined) return;
                 this.furnitureManager.removeFurniture(item.id);
@@ -811,6 +807,10 @@ export class UIController {
                 }
                 console.log('Adding furniture from config:', itemConfig, 'to room:', roomInstance, 'furniture item:', furnitureItem);
             });
+
+            if (config.activeRoomId) {
+                this.multiRoomManager.setActiveRoom(config.activeRoomId);
+            }
 
             this.cameraController.alpha = config.camera.alpha;
             this.cameraController.beta = config.camera.beta;
