@@ -1072,6 +1072,11 @@ export class UIController {
                     }
                 }).then((result) => {
                     if (result.isConfirmed) {
+                        this.furnitureManager.getAllFurniture().forEach(item => {
+                            if (item.systemDefined) return;
+                            if (item.room?.id !== room.id) return;
+                            this.furnitureManager.removeFurniture(item.id);
+                        });
                         this.multiRoomManager?.removeRoom(room.id);
                         this.updateRoomInfo();
                         //this.updateRoomList(this.multiRoomManager?.getAllRooms() || []);
