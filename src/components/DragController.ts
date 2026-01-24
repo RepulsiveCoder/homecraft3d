@@ -13,6 +13,7 @@ export class DragController {
     private onDragStartCallback: ((item: FurnitureItem) => void) | null = null;
     private onDragEndCallback: ((item: FurnitureItem) => void) | null = null;
     private onDragMoveCallback: ((item: FurnitureItem) => void) | null = null;
+    private lastNonCollidingPosition: Vector3 | null = null;
 
     constructor(scene: Scene, furnitureManager: FurnitureManager, canvas: HTMLCanvasElement) {
         this.scene = scene;
@@ -33,8 +34,6 @@ export class DragController {
     public setOnDragMoveCallback(callback: (item: FurnitureItem) => void): void {
         this.onDragMoveCallback = callback;
     }
-
-
 
     private setupDragControls(): void {
         // Set up pointer events
@@ -139,7 +138,11 @@ export class DragController {
             this.draggedItem.mesh.position = constrainedPosition;
 
             // Check for collision/bounds and update visual feedback
-            this.checkAndHandleCollision();
+            this.checkAndHandleRoomBounds();
+            const collision = this.furnitureManager.checkCollision(this.draggedItem, true);
+            if (!collision) {
+                this.lastNonCollidingPosition = this.draggedItem.mesh.position.clone();
+            }
         }
 
         if (this.onDragMoveCallback) {
@@ -168,6 +171,11 @@ export class DragController {
         // Select the furniture
         this.furnitureManager.selectFurniture(item.id);
 
+        const collision = this.furnitureManager.checkCollision(this.draggedItem, true);
+        if (!collision) {
+            this.lastNonCollidingPosition =  this.draggedItem.mesh.position.clone();
+        }
+
         if (this.onDragStartCallback) {
             this.onDragStartCallback(item);
         }
@@ -178,6 +186,12 @@ export class DragController {
             // Re-enable camera controls
             this.scene.activeCamera!.attachControl(this.canvas);
 
+            const collision = this.furnitureManager.checkCollision(this.draggedItem, false);
+            if (collision && this.lastNonCollidingPosition) {
+                this.draggedItem.mesh.position = this.lastNonCollidingPosition.clone();
+                this.furnitureManager.highlightCollision(this.draggedItem, false);
+            }
+
             if (this.onDragEndCallback) {
                 this.onDragEndCallback(this.draggedItem);
             }
@@ -185,6 +199,7 @@ export class DragController {
             this.isDragging = false;
             this.draggedItem = null;
             this.dragOffset = Vector3.Zero();
+            this.lastNonCollidingPosition = null;
         }
     }
 
@@ -229,10 +244,10 @@ export class DragController {
         return null;
     }
 
-    private checkAndHandleCollision(): void {
+    private checkAndHandleRoomBounds(): void | boolean {
         if (!this.draggedItem) return;
 
-        const isColliding = this.furnitureManager.checkCollision(this.draggedItem, this.roomBounds);
+        const isColliding = this.furnitureManager.checkRoomBounds(this.draggedItem, this.roomBounds);
 
         if (isColliding) {
             console.warn("Furniture is outside room bounds!");
@@ -311,7 +326,7 @@ export class DragController {
         if (this.draggedItem) {
             const constrainedPosition = this.constrainToRoom(this.draggedItem.mesh.position);
             this.draggedItem.mesh.position = constrainedPosition;
-            this.checkAndHandleCollision();
+            this.checkAndHandleRoomBounds();
         }
     }
 
