@@ -74,7 +74,7 @@ export class UIController {
         uiContainer.innerHTML = `
             <div class="control-panel">
                 <h2>HomeCraft 3D</h2>
-                <div class="section number-of-rooms-section">
+                <div class="section" id="room-list-container">
                     <h3>Home <span id="room-count" style="float: right;">Total Rooms: 1</span></h3>
                     <div class="room-info">
                         <div id="current-room-info">Current: Main Room</div>
@@ -329,6 +329,7 @@ export class UIController {
 
         // Update room details when switching rooms
         this.updateRoomDetailsUI();
+        this.updateRoomInfo();
     }
 
     public onCameraMove(camera: ArcRotateCamera): void {
@@ -819,7 +820,8 @@ export class UIController {
             this.cameraController.beta = config.camera.beta;
             this.cameraController.radius = config.camera.radius;
 
-            this.updateRoomList(this.multiRoomManager.getAllRooms(), this.multiRoomManager.getActiveRoom()?.id);
+            this.updateRoomInfo();
+            // this.updateRoomList(this.multiRoomManager.getAllRooms(), this.multiRoomManager.getActiveRoom()?.id);
         } catch (error) {
             console.error('Error applying configuration:', error);
             throw error;
@@ -864,7 +866,8 @@ export class UIController {
                 this.cameraController.beta = 60 * (Math.PI / 180);
                 this.cameraController.radius = 300;
 
-                this.updateRoomList(this.multiRoomManager.getAllRooms(), this.multiRoomManager.getActiveRoom()?.id);
+                this.updateRoomInfo();
+                // this.updateRoomList(this.multiRoomManager.getAllRooms(), this.multiRoomManager.getActiveRoom()?.id);
             }
         });
     }
@@ -1018,6 +1021,11 @@ export class UIController {
 
         // Update room list
         this.updateRoomList(allRooms, activeRoom?.id);
+
+        const roomListContainer = document.getElementById('room-list-container');
+        if (roomListContainer) {
+            roomListContainer.style.display = allRooms.length <= 1 ? 'none' : 'block';
+        }
     }
 
     private updateRoomList(rooms: any[], activeRoomId?: string): void {
@@ -1065,7 +1073,8 @@ export class UIController {
                 }).then((result) => {
                     if (result.isConfirmed) {
                         this.multiRoomManager?.removeRoom(room.id);
-                        this.updateRoomList(this.multiRoomManager?.getAllRooms() || []);
+                        this.updateRoomInfo();
+                        //this.updateRoomList(this.multiRoomManager?.getAllRooms() || []);
                     }
                 });
             });
