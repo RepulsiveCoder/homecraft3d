@@ -464,7 +464,7 @@ export class FurnitureManager {
         return { ...this.selectedItem.bounds };
     }
 
-    public checkCollision(item: FurnitureItem, roomBounds: { minX: number; maxX: number; minZ: number; maxZ: number }): boolean {
+    public checkRoomBounds(item: FurnitureItem, roomBounds: { minX: number; maxX: number; minZ: number; maxZ: number }): boolean {
         const position = item.mesh.position;
         const bounds = item.bounds;
         const rotationY = item.mesh.rotation.y * (180 / Math.PI);
@@ -494,7 +494,36 @@ export class FurnitureManager {
         return isOutOfBounds;
     }
 
-    private highlightCollision(item: FurnitureItem, isColliding: boolean): void {
+    public checkCollision(item: FurnitureItem, highlight?: boolean): boolean {
+        let collision = false;
+        this.getAllFurniture().forEach(otherItem => {
+            if (otherItem.id === item.id) return;
+            if (otherItem.systemDefined) return;
+            if (item.room?.id !== otherItem.room?.id) return;
+            if (item.mesh.intersectsMesh(otherItem.mesh, false)) {
+                if ((this.getFurnitureType(item.name) === 'chair' && this.getFurnitureType(otherItem.name) === 'table') ||
+                    (this.getFurnitureType(item.name) === 'table' && this.getFurnitureType(otherItem.name) === 'chair')) {
+                    return;
+                }
+                collision = true;
+                console.log('Collision detected between', item.name, 'and', otherItem.name);
+            }
+        });
+
+        if (collision) {
+            if (highlight) {
+                this.highlightCollision(item, true);
+            }
+        } else {
+            if (highlight) {
+                this.highlightCollision(item, false);
+            }
+        }
+
+        return collision;
+    }
+
+    public highlightCollision(item: FurnitureItem, isColliding: boolean): void {
         const color = isColliding ? new Color3(1, 0, 0) : new Color3(0, 1, 0); // Red for collision, green for selection
         this.highlightMesh(item.mesh, color);
     }
@@ -587,6 +616,7 @@ export class FurnitureManager {
             return seat;
         }
     }
+
     public drawTable({
         width = 36,
         depth = 24,
@@ -846,5 +876,4 @@ export class FurnitureManager {
             return leftSide;
         }
     }
-
 }
