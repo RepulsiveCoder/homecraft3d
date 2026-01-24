@@ -74,7 +74,7 @@ export class UIController {
         uiContainer.innerHTML = `
             <div class="control-panel">
                 <h2>HomeCraft 3D</h2>
-                <div class="section">
+                <div class="section number-of-rooms-section">
                     <h3>Home <span id="room-count" style="float: right;">Total Rooms: 1</span></h3>
                     <div class="room-info">
                         <div id="current-room-info">Current: Main Room</div>
@@ -223,6 +223,9 @@ export class UIController {
                 <div class="section">
                     <h3>Status</h3>
                     <div id="status-message">Ready</div>
+                </div>
+                <div class="footer">
+                    Developed by <a href="https://repulsivecoder.pro" target="_blank" rel="noopener noreferrer">RepulsiveCoder</a>
                 </div>
             </div>
         `;

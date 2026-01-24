@@ -861,3 +861,19 @@ button:active {
         }
     }
 }
+
+.footer {
+    margin-top: 20px;
+    text-align: center;
+    font-size: 12px;
+    color: #666;
+
+    a {
+        color: #4a9eff;
+        text-decoration: none;
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+}
