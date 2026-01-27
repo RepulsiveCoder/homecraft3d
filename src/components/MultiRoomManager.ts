@@ -31,13 +31,13 @@ export class MultiRoomManager {
     private rooms: Map<string, RoomInstance> = new Map();
     private activeRoomId: string | null = null;
     private doorMeshes: Mesh[] = [];
-    private onActiveRoomSelectionCallback: ((item: RoomInstance) => void) | null = null;
+    private onActiveRoomSelectionCallback: ((item: RoomInstance, moveCamera?: boolean) => void) | null = null;
 
     constructor(scene: Scene) {
         this.scene = scene;
     }
 
-    public setOnActiveRoomSelectionCallback(callback: (item: RoomInstance) => void): void {
+    public setOnActiveRoomSelectionCallback(callback: (item: RoomInstance, moveCamera?: boolean) => void): void {
         this.onActiveRoomSelectionCallback = callback;
     }
 
@@ -96,7 +96,7 @@ export class MultiRoomManager {
         return newRoomId;
     }
 
-    public setActiveRoom(roomId: string): boolean {
+    public setActiveRoom(roomId: string, moveCamera: boolean = true): boolean {
         const room = this.rooms.get(roomId);
         if (!room) return false;
 
@@ -109,7 +109,7 @@ export class MultiRoomManager {
 
         // this.setRoomVisibility(room, false);
         if (this.onActiveRoomSelectionCallback) {
-            this.onActiveRoomSelectionCallback(room);
+            this.onActiveRoomSelectionCallback(room, moveCamera);
         }
 
         return true;
