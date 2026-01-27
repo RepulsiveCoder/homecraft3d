@@ -51,7 +51,7 @@ class HomeCraft3D {
         this.multiRoomManager = new MultiRoomManager(scene);
 
         // Initialize door/window manager
-        this.doorWindowManager = new DoorWindowManager(scene, canvas);
+        this.doorWindowManager = new DoorWindowManager(scene, canvas, this.multiRoomManager);
 
         // Create the initial room in the multi-room system
         const initialDimensions = { width: 144, height: 72, depth: 120 };
@@ -76,28 +76,49 @@ class HomeCraft3D {
         });
 
         // Initialize drag controller
-        this.dragController = new DragController(scene, this.furnitureManager, canvas);
+        this.dragController = new DragController(scene, this.furnitureManager, this.doorWindowManager, canvas);
 
         // Set up callback to handle new furniture being added
         this.furnitureManager.setOnFurnitureAddedCallback((item) => {
             this.dragController.setupFurnitureAction(item);
+            this.doorWindowManager.deselectDoorWindow();
         });
 
         // Set up callback to handle furniture selection changes
         this.furnitureManager.setOnSelectionChangedCallback((item) => {
             this.uiController.updateSelectedInfo(item);
             if (item?.room) {
-                this.multiRoomManager.setActiveRoom(item.room.id);
+                this.multiRoomManager.setActiveRoom(item.room.id, false);
             }
+            this.doorWindowManager.deselectDoorWindow();
         });
 
         this.furnitureManager.setOnDeSelectionCallback(() => {
+            if (this.doorWindowManager.getSelectedItem()) {
+                return;
+            }
             this.uiController.updateSelectedInfo(null);
         });
 
-        this.multiRoomManager.setOnActiveRoomSelectionCallback((roomInstance) => {
-            this.cameraController.getCamera().target = roomInstance.position;
+        this.multiRoomManager.setOnActiveRoomSelectionCallback((roomInstance, moveCamera = true) => {
+            if (moveCamera) {
+                this.cameraController.getCamera().target = roomInstance.position;
+            }
             this.uiController.updateRoomInfoUI(roomInstance);
+            this.uiController.updateRoomInfo();
+            this.doorWindowManager.deselectDoorWindow();
+        });
+
+        this.doorWindowManager.setOnDoorWindowSelectedCallback((item) => {
+            this.uiController.updateSelectedInfo(item);
+            this.furnitureManager.deselectFurniture();
+        });
+
+        this.doorWindowManager.setOnDoorWindowDeselectedCallback((_item) => {
+            if (this.furnitureManager.getSelectedFurniture()) {
+                return;
+            }
+            this.uiController.updateSelectedInfo(null);
         });
 
         // Set initial room bounds from the active room
@@ -143,11 +164,16 @@ class HomeCraft3D {
             this.uiController.updateFurniturePositionOnUI(item);
         });
 
+        this.doorWindowManager.setOnDoorWindowPositionChangedCallback((item) => {
+            this.uiController.updateDoorWindowPositionOnUI(item);
+        });
+
         // Add some sample furniture
         this.addSampleFurniture();
 
-        // Focus camera on room center
-        this.cameraController.focusOnTarget(Vector3.Zero(), 300);
+        if (this.multiRoomManager.getAllRooms().length <= 1) {
+            this.cameraController.focusOnTarget(Vector3.Zero(), 300);
+        }
 
         console.log('HomeCraft 3D initialized successfully!');
     }
@@ -164,7 +190,113 @@ class HomeCraft3D {
             const chair = this.furnitureManager.addFurnitureToRoom('Chair', new Vector3(-52, 0, 42), activeRoom);
             const table = this.furnitureManager.addFurnitureToRoom('Table', new Vector3(-52, 0, 48), activeRoom);
             const bed = this.furnitureManager.addFurnitureToRoom('Bed', new Vector3(52, 0, 20), activeRoom);
-            console.log('Sample furniture added:', { chair, table, bed });
+            const door = this.doorWindowManager.addDoor(
+                activeRoom.id,
+                'south',
+                0.5,
+                activeRoom.room.getDimensions().height * 2 / 6,
+                activeRoom.room.getDimensions().height * 2 / 3,
+                activeRoom.room.getDimensions(),
+                activeRoom.position
+            );
+            const window = this.doorWindowManager.addWindow(
+                activeRoom.id,
+                'east',
+                0.5,
+                activeRoom.room.getDimensions().height * 2 / 3,
+                activeRoom.room.getDimensions().height * 2 / 6,
+                activeRoom.room.getDimensions(),
+                activeRoom.position,
+                activeRoom.room.getDimensions().height / 3
+            );
+
+            const frame = this.doorWindowManager.addFrame(
+                activeRoom.id,
+                'north',
+                0.1,
+                activeRoom.room.getDimensions().height * 2 / 3,
+                activeRoom.room.getDimensions().height * 2 / 6,
+                activeRoom.room.getDimensions(),
+                activeRoom.position,
+                activeRoom.room.getDimensions().height / 2
+            );
+
+            const tv = this.doorWindowManager.addTV(
+                activeRoom.id,
+                'west',
+                0.5,
+                activeRoom.room.getDimensions().height * 2 / 3,
+                activeRoom.room.getDimensions().height * 2 / 6,
+                activeRoom.room.getDimensions(),
+                activeRoom.position,
+                activeRoom.room.getDimensions().height / 2,
+            );
+            console.log('Sample furniture added:', { chair, table, bed, door, window, frame, tv });
+            const eastRoomId = this.multiRoomManager.addAdjacentRoom(
+                activeRoom.id,
+                'east',
+                'East Room',
+                activeRoom.room.getDimensions()
+            );
+
+            this.multiRoomManager.setActiveRoom(eastRoomId!);
+            const newActiveRoom = this.multiRoomManager.getActiveRoom();
+            this.cameraController.getCamera().target = newActiveRoom!.position;
+            if (newActiveRoom) {
+                this.doorWindowManager.addDoor(
+                    newActiveRoom.id,
+                    'south',
+                    0.5,
+                    newActiveRoom.room.getDimensions().height * 2 / 6,
+                    newActiveRoom.room.getDimensions().height * 2 / 3,
+                    newActiveRoom.room.getDimensions(),
+                    newActiveRoom.position
+                );
+
+                this.doorWindowManager.addWindow(
+                    newActiveRoom.id,
+                    'north',
+                    0.5,
+                    newActiveRoom.room.getDimensions().height * 2 / 3,
+                    newActiveRoom.room.getDimensions().height * 2 / 6,
+                    newActiveRoom.room.getDimensions(),
+                    newActiveRoom.position,
+                    newActiveRoom.room.getDimensions().height / 3
+                );
+
+                const northRoomId = this.multiRoomManager.addAdjacentRoom(
+                    newActiveRoom.id,
+                    'north',
+                    'North Room',
+                    newActiveRoom.room.getDimensions()
+                );
+
+                this.multiRoomManager.setActiveRoom(northRoomId!);
+                const northRoom = this.multiRoomManager.getActiveRoom();
+                this.cameraController.getCamera().target = northRoom!.position;
+                if (northRoom) {
+                    this.doorWindowManager.addDoor(
+                        northRoom.id,
+                        'east',
+                        0.5,
+                        northRoom.room.getDimensions().height * 2 / 6,
+                        northRoom.room.getDimensions().height * 2 / 3,
+                        northRoom.room.getDimensions(),
+                        northRoom.position
+                    );
+
+                    this.doorWindowManager.addTV(
+                        northRoom.id,
+                        'north',
+                        0.5,
+                        northRoom.room.getDimensions().height * 2 / 3,
+                        northRoom.room.getDimensions().height * 2 / 6,
+                        northRoom.room.getDimensions(),
+                        northRoom.position,
+                        northRoom.room.getDimensions().height / 2
+                    );
+                }
+            }
         } else {
             console.warn('No active room found to add sample furniture.');
         }
