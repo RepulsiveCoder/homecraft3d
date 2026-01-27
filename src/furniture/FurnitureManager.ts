@@ -359,15 +359,8 @@ export class FurnitureManager {
         if (this.onDeSelectionCallback) {
             this.onDeSelectionCallback();
         }
-        // if (this.selectedItem) {
-        //     this.unhighlightMesh(this.selectedItem.mesh);
-        //     this.selectedItem = null;
 
-        //     // Notify UI callback
-        //     if (this.onSelectionChangedCallback) {
-        //         this.onSelectionChangedCallback(null);
-        //     }
-        // }
+        this.selectedItem = null;
     }
 
     public getSelectedFurniture(): FurnitureItem | null {
