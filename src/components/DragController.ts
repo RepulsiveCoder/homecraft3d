@@ -1,10 +1,12 @@
 import { Scene, Vector3, PickingInfo, PointerEventTypes, ActionManager, ExecuteCodeAction, AbstractMesh } from "@babylonjs/core";
 import { FurnitureManager } from "../furniture/FurnitureManager";
 import type { FurnitureItem } from "../furniture/FurnitureManager";
+import type { DoorWindowManager } from "./DoorWindowManager";
 
 export class DragController {
     private scene: Scene;
     private furnitureManager: FurnitureManager;
+    private doorWindowManager: DoorWindowManager;
     private canvas: HTMLCanvasElement;
     private isDragging: boolean = false;
     private draggedItem: FurnitureItem | null = null;
@@ -15,9 +17,10 @@ export class DragController {
     private onDragMoveCallback: ((item: FurnitureItem) => void) | null = null;
     private lastNonCollidingPosition: Vector3 | null = null;
 
-    constructor(scene: Scene, furnitureManager: FurnitureManager, canvas: HTMLCanvasElement) {
+    constructor(scene: Scene, furnitureManager: FurnitureManager, doorWindowManager: DoorWindowManager, canvas: HTMLCanvasElement) {
         this.scene = scene;
         this.furnitureManager = furnitureManager;
+        this.doorWindowManager = doorWindowManager;
         this.canvas = canvas;
 
         this.setupDragControls();
@@ -239,6 +242,11 @@ export class DragController {
             if (mesh.parent && mesh.parent === item.mesh) {
                 return item;
             }
+        }
+
+        const selectedDoorWindow = this.doorWindowManager.getSelectedItem();
+        if (selectedDoorWindow && selectedDoorWindow.mesh !== mesh) {
+            this.doorWindowManager.deselectDoorWindow();
         }
 
         return null;
