@@ -2,7 +2,7 @@ import type { RoomDimensions } from "../components/Room";
 import { FurnitureManager, type FurnitureItem } from "../furniture/FurnitureManager";
 import { ArcRotateCamera, Vector3 } from "@babylonjs/core";
 import { MultiRoomManager, type RoomInstance } from "../components/MultiRoomManager";
-import { DoorWindowManager } from "../components/DoorWindowManager";
+import { DoorWindowManager, ElementBorderThickness, type DoorWindowItem } from "../components/DoorWindowManager";
 import Swal from 'sweetalert2';
 
 export interface RoomConfiguration {
@@ -25,11 +25,26 @@ export interface RoomConfiguration {
     furniture: Array<{
         id: string;
         name: string;
-        room_id: string | null;
+        room_id?: string | null;
+        roomId?: string | null;
         position: { x: number; y: number; z: number };
         rotation: { x: number; y: number; z: number };
         scaling: { x: number; y: number; z: number };
         dimensions: { width: number; depth: number; height: number };
+    }>;
+    wallElements?: Array<{
+        id: string;
+        type: 'door' | 'window' | 'frame' | 'tv';
+        roomId: string;
+        wall: 'north' | 'south' | 'east' | 'west';
+        width: number;
+        height: number;
+        position: number;
+        yOffset?: number;
+        enableVerticalDrag?: boolean;
+        frameWidth?: ElementBorderThickness;
+        frameDepth?: number;
+        placeInsideRoom?: boolean;
     }>;
 }
 
@@ -144,7 +159,7 @@ export class UIController {
                 </div>
 
                 <div class="section">
-                    <h3>Doors & Windows</h3>
+                    <h3>Doors, Windows, Frames, TVs</h3>
                     <div class="door-window-controls">
                         <div class="wall-selection">
                             <label for="wall-select">Wall:</label>
@@ -158,6 +173,8 @@ export class UIController {
                         <div class="dw-buttons">
                             <button id="add-door" class="dw-btn">🚪 Add Door</button>
                             <button id="add-window" class="dw-btn">🪟 Add Window</button>
+                            <button id="add-frame" class="dw-btn">🖼 Add Frame</button>
+                            <button id="add-tv" class="dw-btn">📺 Add TV</button>
                         </div>
                         <div class="dw-info">
                             <small>Drag doors/windows along walls to reposition</small>
@@ -182,22 +199,22 @@ export class UIController {
                 </div>
 
                 <div class="section">
-                    <h3>Selected Furniture</h3>
-                    <div id="selected-info">No furniture selected</div>
+                    <h3>Selected Item</h3>
+                    <div id="selected-info">No furniture, door/window selected</div>
                     <div class="transform-controls" id="transform-controls" style="display: none;">
-                        <button id="rotate-left">↶ Rotate Left</button>
-                        <button id="rotate-right">Rotate Right ↷</button>
-                        <button id="scale-up">⬆ Scale Up</button>
-                        <button id="scale-down">⬇ Scale Down</button>
+                        <button id="rotate-left" class="transform-controls-rotations-and-scale">↶ Rotate Left</button>
+                        <button id="rotate-right" class="transform-controls-rotations-and-scale">Rotate Right ↷</button>
+                        <button id="scale-up" class="transform-controls-rotations-and-scale">⬆ Scale Up</button>
+                        <button id="scale-down" class="transform-controls-rotations-and-scale">⬇ Scale Down</button>
                         <button id="delete-furniture">🗑 Delete</button>
                         </div>
                         <div id="dimension-controls" style="display: none;">
-                        <h4>Position (X, Y) (unit):</h4>
+                        <h4 id="position-label">Position (X, Y) (unit):</h4>
                         <div class="position-input-controls">
                             <input type="number" id="furniture-x" placeholder="X" />
                             <input type="number" id="furniture-y" placeholder="Y" />
                         </div>
-                        <h4>Dimensions (Length, Width, Height) (unit):</h4>
+                        <h4 id="dimension-label">Dimensions (Length, Width, Height) (unit):</h4>
                         <div class="dimension-input-controls">
                             <input type="number" id="furniture-width" placeholder="Length" />
                             <input type="number" id="furniture-depth" placeholder="Width" />
@@ -297,8 +314,10 @@ export class UIController {
         document.getElementById('add-room-west')?.addEventListener('click', () => this.addAdjacentRoom('west'));
 
         // Door & Window controls
-        document.getElementById('add-door')?.addEventListener('click', () => this.addDoor());
-        document.getElementById('add-window')?.addEventListener('click', () => this.addWindow());
+        document.getElementById('add-door')?.addEventListener('click', () => this.addWallElement('door'));
+        document.getElementById('add-window')?.addEventListener('click', () => this.addWallElement('window'));
+        document.getElementById('add-frame')?.addEventListener('click', () => this.addWallElement('frame'));
+        document.getElementById('add-tv')?.addEventListener('click', () => this.addWallElement('tv'));
 
         window.addEventListener('click', (event) => {
             const target = event.target as HTMLElement;
@@ -391,6 +410,29 @@ export class UIController {
                 this.furnitureManager.updateDimensions({ width: newWidth, depth: newDepth, height: newHeight });
                 this.updateStatus(`Updated dimensions of ${selected.name}`, 'success');
             }
+        } else {
+            const doorWindowSelected = this.doorWindowManager?.getSelectedItem();
+            if (doorWindowSelected) {
+                const newX = parseFloat(xInput.value);
+                const newY = parseFloat(yInput.value);
+                const newWidth = parseFloat(widthInput.value);
+                const newHeight = parseFloat(heightInput.value);
+                const oldX = doorWindowSelected.position;
+                const oldY = doorWindowSelected.yOffset;
+                doorWindowSelected.position = newX < 0.1 ? 0.1 : (newX > 0.9 ? 0.9 : newX);
+                doorWindowSelected.yOffset = newY;
+                if (newWidth > 0 && newHeight > 0 && (doorWindowSelected.width !== newWidth || doorWindowSelected.height !== newHeight)) {
+                    doorWindowSelected.width = newWidth;
+                    doorWindowSelected.height = newHeight;
+                    this.doorWindowManager?.updateItemDimensions(doorWindowSelected);
+                    this.updateStatus(`Updated dimensions of ${doorWindowSelected.type}`, 'success');
+                }
+
+                if (!isNaN(newX) && !isNaN(newY) && (oldX !== doorWindowSelected.position || oldY !== doorWindowSelected.yOffset)) {
+                    this.doorWindowManager?.updateItemPosition(doorWindowSelected, true);
+                    this.updateDoorWindowPositionOnUI(doorWindowSelected);
+                }
+            }
         }
     }
 
@@ -404,6 +446,17 @@ export class UIController {
         }
     }
 
+    public updateDoorWindowPositionOnUI(item: DoorWindowItem): void {
+        if (!item) return;
+        const xInput = document.getElementById('furniture-x') as HTMLInputElement;
+        const yInput = document.getElementById('furniture-y') as HTMLInputElement;
+        if (xInput && yInput) {
+            const position = this.doorWindowManager?.getItemPositionOnWall(item);
+            xInput.value = position ? position.x.toFixed(2) : '0.00';
+            yInput.value = position ? position.y.toFixed(2) : '0.00';
+        }
+    }
+
     private updateRoomDimensions(): void {
         const width = parseFloat((document.getElementById('room-width') as HTMLInputElement).value);
         const height = parseFloat((document.getElementById('room-height') as HTMLInputElement).value);
@@ -414,6 +467,21 @@ export class UIController {
         const activeRoom = this.multiRoomManager.getActiveRoom();
         if (activeRoom) {
             const position = activeRoom.position;
+            const oldDimensions = activeRoom.room.getDimensions();
+            if (oldDimensions.width !== newDimensions.width) {
+                this.doorWindowManager?.getAllItems().forEach(item => {
+                    if (item.roomId === activeRoom.id && (item.wall === 'east' || item.wall === 'west')) {
+                        item.mesh.position.addInPlace(new Vector3((newDimensions.width - oldDimensions.width) / 2 * (item.wall === 'east' ? 1 : -1), 0, 0));
+                    }
+                });
+            }
+            if (oldDimensions.depth !== newDimensions.depth) {
+                this.doorWindowManager?.getAllItems().forEach(item => {
+                    if (item.roomId === activeRoom.id && (item.wall === 'north' || item.wall === 'south')) {
+                        item.mesh.position.addInPlace(new Vector3(0, 0, (newDimensions.depth - oldDimensions.depth) / 2 * (item.wall === 'north' ? 1 : -1)));
+                    }
+                });
+            }
             activeRoom.room.updateDimensions(newDimensions);
             activeRoom.position = new Vector3(0, 0, 0);
             this.multiRoomManager.repositionRoom(activeRoom.id, position.x, position.z);
@@ -459,10 +527,11 @@ export class UIController {
 
     private async deleteFurniture(): Promise<void> {
         const selected = this.furnitureManager.getSelectedFurniture();
-        if (!selected) {
+        const selectedDoorWindow = this.doorWindowManager?.getSelectedItem();
+        if (!selected && !selectedDoorWindow) {
             await Swal.fire({
-                title: 'No Furniture Selected',
-                text: 'Please select a piece of furniture to delete.',
+                title: 'No Furniture or Door/Window Selected',
+                text: 'Please select a piece of furniture or a door/window to delete.',
                 icon: 'warning',
                 confirmButtonColor: '#4a9eff',
                 customClass: {
@@ -473,8 +542,8 @@ export class UIController {
         }
 
         const result = await Swal.fire({
-            title: 'Delete Furniture?',
-            text: `Are you sure you want to delete "${selected.name}"? This action cannot be undone.`,
+            title: 'Delete Furniture or Door/Window?',
+            text: `Are you sure you want to delete "${selected ? selected.name : selectedDoorWindow?.type}"? This action cannot be undone.`,
             icon: 'warning',
             showCancelButton: true,
             confirmButtonText: 'Yes, Delete',
@@ -488,12 +557,16 @@ export class UIController {
         });
 
         if (result.isConfirmed) {
-            this.furnitureManager.removeFurniture(selected.id);
+            if (selected) {
+                this.furnitureManager.removeFurniture(selected.id);
+            } else if (selectedDoorWindow) {
+                this.doorWindowManager?.removeItem(selectedDoorWindow.id);
+            }
             this.updateSelectedInfo(null);
 
             await Swal.fire({
                 title: 'Deleted!',
-                text: `${selected.name} has been removed.`,
+                text: `${selected ? selected.name : selectedDoorWindow?.type} has been removed.`,
                 icon: 'success',
                 timer: 1500,
                 showConfirmButton: false,
@@ -548,7 +621,7 @@ export class UIController {
                     .map(item => ({
                         id: item.id,
                         name: item.name,
-                        room_id: item.room?.id || null,
+                        roomId: item.room?.id || null,
                         position: {
                             x: item.mesh.position.x,
                             y: item.mesh.position.y,
@@ -569,7 +642,21 @@ export class UIController {
                             y: item.mesh.scaling.y,
                             z: item.mesh.scaling.z
                         }
-                    }))
+                    })),
+                wallElements: this.doorWindowManager?.getAllItems().map(item => ({
+                    id: item.id,
+                    type: item.type,
+                    roomId: item.roomId,
+                    wall: item.wall,
+                    width: item.width,
+                    height: item.height,
+                    position: item.position,
+                    yOffset: item.yOffset,
+                    enableVerticalDrag: item.enableVerticalDrag,
+                    frameWidth: item.frameWidth,
+                    frameDepth: item.frameDepth,
+                    placeInsideRoom: item.placeInsideRoom
+                })) || []
             };
 
             // Ask for filename
@@ -785,13 +872,21 @@ export class UIController {
                 console.log('Removed furniture item during config load:', item);
             });
 
+            this.doorWindowManager?.getAllItems().forEach(item => {
+                this.doorWindowManager?.removeItem(item.id);
+                console.log('Removed door/window item during config load:', item);
+            });
+
             const allRooms = this.multiRoomManager.getAllRooms();
             console.log('All rooms after config load:', allRooms);
 
             config.furniture.forEach(itemConfig => {
-                const roomInstance = allRooms.find(rm => rm.id === itemConfig.room_id);
-                if (itemConfig.room_id) {
-                    this.multiRoomManager.setActiveRoom(itemConfig.room_id);
+                if (!itemConfig.roomId && itemConfig.room_id) {
+                    itemConfig.roomId = itemConfig.room_id; // Handle legacy property name
+                }
+                const roomInstance = allRooms.find(rm => rm.id === itemConfig.roomId);
+                if (itemConfig.roomId) {
+                    this.multiRoomManager.setActiveRoom(itemConfig.roomId);
                 }
                 const furnitureItem = this.furnitureManager.addFurnitureToRoom(
                     itemConfig.name,
@@ -810,6 +905,28 @@ export class UIController {
                     this.furnitureManager.deselectFurniture();
                 }
                 console.log('Adding furniture from config:', itemConfig, 'to room:', roomInstance, 'furniture item:', furnitureItem);
+            });
+
+            config.wallElements?.forEach(elementConfig => {
+                const roomInstance = allRooms.find(rm => rm.id === elementConfig.roomId);
+                if (!roomInstance) return;
+                this.multiRoomManager.setActiveRoom(elementConfig.roomId);
+                this.doorWindowManager?.AddWallItem(
+                    elementConfig.roomId,
+                    elementConfig.type,
+                    elementConfig.wall,
+                    elementConfig.position,
+                    elementConfig.width,
+                    elementConfig.height,
+                    roomInstance?.room.getDimensions(),
+                    roomInstance?.position,
+                    elementConfig.yOffset,
+                    elementConfig.enableVerticalDrag,
+                    elementConfig.frameWidth,
+                    elementConfig.frameDepth,
+                    elementConfig.placeInsideRoom
+                );
+                console.log('Adding wall element from config:', elementConfig, 'to room:', roomInstance);
             });
 
             if (config.activeRoomId) {
@@ -862,6 +979,10 @@ export class UIController {
                     this.furnitureManager.removeFurniture(item.id);
                 });
 
+                this.doorWindowManager?.getAllItems().forEach(item => {
+                    this.doorWindowManager?.removeItem(item.id);
+                });
+
                 this.cameraController.alpha = -90 * (Math.PI / 180);
                 this.cameraController.beta = 60 * (Math.PI / 180);
                 this.cameraController.radius = 300;
@@ -878,20 +999,48 @@ export class UIController {
         const dimensionControlsElement = document.getElementById('dimension-controls')!;
 
         if (item) {
-            infoElement.textContent = `Selected: ${item.name}`;
-            controlsElement.style.display = 'grid';
-            dimensionControlsElement.style.display = 'block';
             const xInput = document.getElementById('furniture-x') as HTMLInputElement;
             const yInput = document.getElementById('furniture-y') as HTMLInputElement;
-            xInput.value = item.mesh.position.x.toFixed(2);
-            yInput.value = item.mesh.position.z.toFixed(2);
             const widthInput = document.getElementById('furniture-width') as HTMLInputElement;
             const depthInput = document.getElementById('furniture-depth') as HTMLInputElement;
             const heightInput = document.getElementById('furniture-height') as HTMLInputElement;
-            widthInput.value = item.bounds.width;
-            depthInput.value = item.bounds.depth;
-            heightInput.value = item.bounds.height;
-            console.log('Updated selected furniture info UI', item.bounds);
+            const positionLabel = document.getElementById('position-label') as HTMLInputElement;
+            const dimensionLabel = document.getElementById('dimension-label') as HTMLInputElement;
+            const rotationControls = document.getElementsByClassName('transform-controls-rotations-and-scale') as HTMLCollectionOf<HTMLElement>;
+
+            if ('name' in item) {
+                infoElement.textContent = `Selected: ${item.name}`;
+                dimensionLabel.textContent = `Dimensions (Length, Width, Height) (unit):`;
+                controlsElement.style.display = 'grid';
+                dimensionControlsElement.style.display = 'block';
+                xInput.value = item.mesh.position.x.toFixed(2);
+                yInput.value = item.mesh.position.z.toFixed(2);
+                depthInput.style.display = 'inline-block';
+                Array.from(rotationControls).forEach(el => el.style.display = 'block');
+                widthInput.value = item.bounds.width;
+                depthInput.value = item.bounds.depth;
+                heightInput.value = item.bounds.height;
+                console.log('Updated selected furniture info UI', item.bounds);
+            } else {
+                infoElement.textContent = `Selected: ${item.type}`;
+                positionLabel.textContent = `${item.type === 'window' ? 'Position (X, Z) (unit):' : 'Position (X) (unit):'}`;
+                dimensionLabel.textContent = `Dimensions (Length, Height) (unit):`;
+                controlsElement.style.display = 'grid';
+                dimensionControlsElement.style.display = 'block';
+                const position = this.doorWindowManager?.getItemPositionOnWall(item);
+                xInput.value = position ? position.x.toFixed(2) : '0.00';
+                yInput.value = position ? position.y.toFixed(2) : '0.00';
+                yInput.style.display = item.type === 'window' ? 'inline-block' : 'none';
+                depthInput.style.display = 'none';
+                Array.from(rotationControls).forEach(el => el.style.display = 'none');
+                widthInput.value = item.width;
+                heightInput.value = item.height;
+                console.log('Updated selected furniture info UI', item);
+            }
+        } else {
+            infoElement.textContent = 'No furniture, door/window selected';
+            controlsElement.style.display = 'none';
+            dimensionControlsElement.style.display = 'none';
         }
     }
 
@@ -1001,7 +1150,7 @@ export class UIController {
         }
     }
 
-    private updateRoomInfo(): void {
+    public updateRoomInfo(): void {
         if (!this.multiRoomManager) return;
 
         const activeRoom = this.multiRoomManager.getActiveRoom();
@@ -1077,6 +1226,10 @@ export class UIController {
                             if (item.room?.id !== room.id) return;
                             this.furnitureManager.removeFurniture(item.id);
                         });
+                        this.doorWindowManager?.getAllItems().forEach(item => {
+                            if (item.roomId !== room.id) return;
+                            this.doorWindowManager?.removeItem(item.id);
+                        });
                         this.multiRoomManager?.removeRoom(room.id);
                         this.updateRoomInfo();
                         //this.updateRoomList(this.multiRoomManager?.getAllRooms() || []);
@@ -1097,10 +1250,12 @@ export class UIController {
             this.updateStatus(`Switched to ${room?.name || 'unknown room'}`, 'success');
             this.updateRoomInfo();
             this.furnitureManager.deselectFurniture();
+            this.doorWindowManager?.deselectDoorWindow();
 
             // Update the UI sliders to match the new room's dimensions
             if (room) {
                 this.updateRoomInfoUI(room);
+                this.updateRoomInfo();
             }
         } else {
             this.updateStatus('Failed to switch rooms', 'error');
@@ -1132,7 +1287,7 @@ export class UIController {
         }
     }
 
-    private addDoor(): void {
+    private addWallElement(type: 'door' | 'window' | 'frame' | 'tv'): void {
         if (!this.doorWindowManager || !this.multiRoomManager) {
             this.updateStatus('Door/Window manager not available', 'error');
             return;
@@ -1147,49 +1302,60 @@ export class UIController {
             return;
         }
 
-        const roomDimensions = activeRoom.room.getDimensions();
-        const roomPosition = activeRoom.position;
-
-        this.doorWindowManager.addDoor(
-            activeRoom.id,
-            selectedWall,
-            0.5, // Center position
-            2,   // Width
-            2.5, // Height
-            roomDimensions,
-            roomPosition
-        );
-
-        this.updateStatus(`Added door to ${selectedWall} wall`, 'success');
-    }
-
-    private addWindow(): void {
-        if (!this.doorWindowManager || !this.multiRoomManager) {
-            this.updateStatus('Door/Window manager not available', 'error');
-            return;
-        }
-
-        const wallSelect = document.getElementById('wall-select') as HTMLSelectElement;
-        const selectedWall = wallSelect.value as 'north' | 'south' | 'east' | 'west';
-
-        const activeRoom = this.multiRoomManager.getActiveRoom();
-        if (!activeRoom) {
-            this.updateStatus('No active room', 'error');
-            return;
-        }
 
         const roomDimensions = activeRoom.room.getDimensions();
         const roomPosition = activeRoom.position;
+        console.log(`Adding ${type} to ${selectedWall} wall of room ${activeRoom.name} (dimensions:`, roomDimensions, 'position:', roomPosition, ')');
 
-        this.doorWindowManager.addWindow(
-            activeRoom.id,
-            selectedWall,
-            0.5, // Center position
-            1.5, // Width
-            1.2, // Height
-            roomDimensions,
-            roomPosition
-        );
+        switch (type) {
+            case 'door':
+                this.doorWindowManager.addDoor(
+                    activeRoom.id,
+                    selectedWall,
+                    0.5,
+                    roomDimensions.height * 2 / 6,
+                    roomDimensions.height * 2 / 3,
+                    roomDimensions,
+                    roomPosition
+                );
+                break;
+            case 'window':
+                this.doorWindowManager.addWindow(
+                    activeRoom.id,
+                    selectedWall,
+                    0.5,
+                    roomDimensions.height * 2 / 3,
+                    roomDimensions.height * 2 / 6,
+                    roomDimensions,
+                    roomPosition,
+                    roomDimensions.height / 3
+                );
+                break;
+            case 'frame':
+                this.doorWindowManager.addFrame(
+                    activeRoom.id,
+                    selectedWall,
+                    0.5,
+                    20,
+                    18,
+                    roomDimensions,
+                    roomPosition,
+                    roomDimensions.height / 2
+                );
+                break;
+            case 'tv':
+                this.doorWindowManager.addTV(
+                    activeRoom.id,
+                    selectedWall,
+                    0.5,
+                    40,
+                    25,
+                    roomDimensions,
+                    roomPosition,
+                    roomDimensions.height / 2
+                );
+                break;
+        }
 
         this.updateStatus(`Added window to ${selectedWall} wall`, 'success');
     }
@@ -1219,9 +1385,25 @@ export class UIController {
         if (this.multiRoomManager) {
             const activeRoom = this.multiRoomManager.getActiveRoom();
             if (activeRoom) {
+                const oldPosition = activeRoom.position.clone();
+                const newPosition = new Vector3(x, activeRoom.position.y, y);
+                const deltaPosition = newPosition.subtract(oldPosition);
                 activeRoom.name = title;
-                this.multiRoomManager.repositionRoom(activeRoom.id, x, y);
                 this.updateRoomInfo();
+                this.multiRoomManager.repositionRoom(activeRoom.id, x, y);
+                if (deltaPosition.length() > 0) {
+                    this.furnitureManager.getAllFurniture().forEach(item => {
+                        if (item.room?.id === activeRoom.id) {
+                            item.mesh.position.addInPlace(deltaPosition);
+                        }
+                    }
+                    );
+                    this.doorWindowManager?.getAllItems().forEach(item => {
+                        if (item.roomId === activeRoom.id) {
+                            item.mesh.position.addInPlace(deltaPosition);
+                        }
+                    });
+                }
 
                 await Swal.fire({
                     title: 'Room Updated!',
